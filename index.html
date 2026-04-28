@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>请假管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+        }
+
+        /* 通用顶部导航 */
+        .top-nav {
+            background-color: #000;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+        .nav-left, .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .nav-title {
+            font-size: 22px;
+            font-weight: 500;
+        }
+        .back-btn {
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .nav-dots {
+            color: #fff;
+            font-size: 20px;
+        }
+
+        /* 面包屑导航 */
+        .breadcrumb {
+            background-color: #f0f5ff;
+            padding: 16px;
+            font-size: 18px;
+            color: #333;
+        }
+        .breadcrumb a {
+            color: #0066cc;
+            text-decoration: none;
+        }
+
+        /* 页面容器 */
+        .page {
+            display: none;
+            padding: 16px;
+        }
+        .page.active {
+            display: block;
+        }
+
+        /* 图一：请假列表 */
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .list-title {
+            font-size: 36px;
+            font-weight: 600;
+        }
+        .status-filter {
+            color: #0099ff;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .request-item {
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            cursor: pointer;
+        }
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .request-type {
+            font-size: 32px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+        .request-time {
+            font-size: 26px;
+            color: #666;
+            line-height: 1.4;
+        }
+        .request-detail {
+            font-size: 28px;
+            line-height: 1.8;
+            color: #333;
+        }
+        .request-status {
+            font-size: 28px;
+            color: #0066ff;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+
+        /* 图二：请假详情 */
+        .detail-header-info {
+            display: flex;
+            align-items: center;
+            padding: 20px 0;
+        }
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            background-color: #eee;
+            border-radius: 50%;
+            margin-right: 16px;
+        }
+        .user-gender {
+            color: #0066cc;
+            font-size: 24px;
+        }
+        .section {
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .section-title {
+            font-size: 28px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 28px;
+            background-color: #0066cc;
+        }
+        .info-row {
+            font-size: 26px;
+            line-height: 2;
+        }
+        .info-label {
+            color: #666;
+        }
+        .info-value {
+            color: #333;
+        }
+        .status-tag {
+            display: inline-block;
+            float: right;
+            color: #0066ff;
+            font-weight: 500;
+        }
+        .status-stamp {
+            float: right;
+            border: 2px solid #99ccbb;
+            border-radius: 50%;
+            padding: 16px 12px;
+            color: #66bb99;
+            font-size: 24px;
+            transform: rotate(15deg);
+        }
+
+        /* 办理进度 */
+        .progress-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            position: relative;
+        }
+        .progress-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #0066cc;
+            background-color: #fff;
+            margin-right: 16px;
+            z-index: 1;
+        }
+        .progress-dot.checked {
+            background-color: #0066cc;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .progress-dot.checked::after {
+            content: "✓";
+            font-size: 16px;
+        }
+        .progress-line {
+            position: absolute;
+            left: 11px;
+            top: 24px;
+            width: 2px;
+            height: calc(100% - 24px);
+            background-color: #0066cc;
+        }
+        .progress-text {
+            flex: 1;
+            font-size: 26px;
+        }
+        .progress-time {
+            font-size: 24px;
+            color: #666;
+        }
+        .progress-subtext {
+            font-size: 24px;
+            color: #666;
+            margin-left: 40px;
+            margin-top: 4px;
+        }
+
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background-color: #fff;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            padding: 24px;
+        }
+        .modal-title {
+            font-size: 28px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .form-input {
+            width: 100%;
+            padding: 10px;
+            font-size: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 24px;
+        }
+        .btn {
+            padding: 10px 24px;
+            font-size: 22px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-cancel {
+            background-color: #eee;
+            color: #333;
+        }
+        .btn-confirm {
+            background-color: #0066cc;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <!-- 图一：请假管理列表页 -->
+    <div id="page1" class="page active">
+        <div class="top-nav">
+            <div class="nav-left">
+                <span class="back-btn">&larr;</span>
+            </div>
+            <div class="nav-title">请假管理</div>
+            <div class="nav-right">
+                <span class="nav-dots">⋮</span>
+            </div>
+        </div>
+        <div class="breadcrumb">
+            <span>📍</span>
+            <a href="#">首页</a> &gt; 请假管理
+        </div>
+        <div class="list-header">
+            <div class="list-title">申请记录</div>
+            <div class="status-filter">
+                全部状态 <span>▼</span>
+            </div>
+        </div>
+
+        <!-- 第一条请假申请（可点击） -->
+        <div class="request-item" id="request1" onclick="goToDetail()">
+            <div class="request-header">
+                <div class="request-type">
+                    节假日及寒暑假<br>请假
+                </div>
+                <div class="request-time">
+                    2026-04-02<br>14:07:30
+                </div>
+            </div>
+            <div class="request-detail">
+                开始时间: <span id="list-start">2026-04-03 12:00:00</span><br>
+                结束时间: <span id="list-end">2026-04-06 17:00:00</span><br>
+                请假理由: <span id="list-reason">清明节假期</span>
+            </div>
+            <div class="request-status">审核通过</div>
+        </div>
+
+        <!-- 第二条请假申请 -->
+        <div class="request-item">
+            <div class="request-header">
+                <div class="request-type">
+                    节假日及寒暑假<br>请假
+                </div>
+                <div class="request-time">
+                    2026-03-27<br>14:49:35
+                </div>
+            </div>
+            <div class="request-detail">
+                开始时间:2026-03-29 08:00:00<br>
+                结束时间:2026-03-29 18:00:00<br>
+                请假理由: 周末外出
+            </div>
+        </div>
+    </div>
+
+    <!-- 图二：请假详情页 -->
+    <div id="page2" class="page">
+        <div class="top-nav">
+            <div class="nav-left">
+                <span class="back-btn" onclick="goToList()">&larr;</span>
+                <span class="back-btn" onclick="goToList()">×</span>
+            </div>
+            <div class="nav-title">请假管理</div>
+            <div class="nav-right">
+                <span class="nav-dots">⋮</span>
+            </div>
+        </div>
+        <div class="breadcrumb">
+            <span>📍</span>
+            <a href="#">首页</a> &gt; <a href="#" onclick="goToList()">请假管理</a> &gt; 请假管理
+        </div>
+        <div class="detail-header-info">
+            <div class="user-avatar"></div>
+            <div class="user-gender">♂</div>
+            <div style="margin-left: 16px; font-size: 26px;" id="applicant-name">|</div>
+        </div>
+
+        <!-- 请假信息 -->
+        <div class="section">
+            <div class="section-title">请假信息</div>
+            <div class="status-stamp">已通过</div>
+            <div class="info-row">
+                <span class="info-label">请假类型：</span>
+                <span class="info-value" id="detail-type">节假日及寒暑假请假</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">请假去向：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">详细地址：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">开始时间：</span>
+                <span class="info-value" id="detail-start">2026-04-03 12:00:00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">结束时间：</span>
+                <span class="info-value" id="detail-end">2026-04-06 17:00:00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">请假时长：</span>
+                <span class="info-value" id="detail-duration">天小时分钟</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">紧急联系人：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">紧急联系人电话：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">请假理由：</span>
+                <span class="info-value" id="detail-reason">清明节假期</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">请假状态：</span>
+                <span class="info-value status-tag">审核通过</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">销假状态：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">请假附件：</span>
+                <span class="info-value"></span>
+            </div>
+        </div>
+
+        <!-- 办理进度（点击标题弹出弹窗） -->
+        <div class="section">
+            <div class="section-title" id="progress-title" style="cursor: pointer;">办理进度</div>
+            <div class="progress-item">
+                <div class="progress-dot checked"></div>
+                <div class="progress-text">申请</div>
+                <div class="progress-time">2026-04-02 14:07</div>
+            </div>
+            <div class="progress-subtext">申请</div>
+            <div class="progress-item">
+                <div class="progress-dot checked"></div>
+                <div class="progress-text">辅导员审核</div>
+                <div class="progress-time">2026-04-03 11:00</div>
+            </div>
+            <div class="progress-subtext" id="advisor-name">耿茸</div>
+            <div class="progress-item">
+                <div class="progress-dot"></div>
+                <div class="progress-text">结束</div>
+            </div>
+            <div class="progress-line"></div>
+        </div>
+
+        <!-- 销假信息 -->
+        <div class="section">
+            <div class="section-title">销假信息</div>
+            <div class="info-row">
+                <span class="info-label">销假状态：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">销假时间：</span>
+                <span class="info-value"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑弹窗 -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <div class="modal-title">编辑请假信息</div>
+            <div class="form-group">
+                <label class="form-label">请假类型</label>
+                <input type="text" class="form-input" id="edit-type" value="节假日及寒暑假请假">
+            </div>
+            <div class="form-group">
+                <label class="form-label">开始时间</label>
+                <input type="text" class="form-input" id="edit-start" value="2026-04-03 12:00:00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">结束时间</label>
+                <input type="text" class="form-input" id="edit-end" value="2026-04-06 17:00:00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">请假时长</label>
+                <input type="text" class="form-input" id="edit-duration" value="天小时分钟">
+            </div>
+            <div class="form-group">
+                <label class="form-label">请假理由</label>
+                <input type="text" class="form-input" id="edit-reason" value="清明节假期">
+            </div>
+            <div class="form-group">
+                <label class="form-label">申请人姓名</label>
+                <input type="text" class="form-input" id="edit-applicant" value="">
+            </div>
+            <div class="form-group">
+                <label class="form-label">辅导员姓名</label>
+                <input type="text" class="form-input" id="edit-advisor" value="耿茸">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn btn-confirm" onclick="saveEdit()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 跳转到详情页
+        function goToDetail() {
+            document.getElementById('page1').classList.remove('active');
+            document.getElementById('page2').classList.add('active');
+        }
+
+        // 返回列表页
+        function goToList() {
+            document.getElementById('page2').classList.remove('active');
+            document.getElementById('page1').classList.add('active');
+        }
+
+        // 弹窗相关
+        document.getElementById('progress-title').addEventListener('click', function() {
+            // 打开弹窗，填充当前数据
+            document.getElementById('edit-type').value = document.getElementById('detail-type').textContent;
+            document.getElementById('edit-start').value = document.getElementById('detail-start').textContent;
+            document.getElementById('edit-end').value = document.getElementById('detail-end').textContent;
+            document.getElementById('edit-duration').value = document.getElementById('detail-duration').textContent;
+            document.getElementById('edit-reason').value = document.getElementById('detail-reason').textContent;
+            document.getElementById('edit-applicant').value = document.getElementById('applicant-name').textContent;
+            document.getElementById('edit-advisor').value = document.getElementById('advisor-name').textContent;
+            document.getElementById('editModal').classList.add('active');
+        });
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        function saveEdit() {
+            // 保存到详情页
+            document.getElementById('detail-type').textContent = document.getElementById('edit-type').value;
+            document.getElementById('detail-start').textContent = document.getElementById('edit-start').value;
+            document.getElementById('detail-end').textContent = document.getElementById('edit-end').value;
+            document.getElementById('detail-duration').textContent = document.getElementById('edit-duration').value;
+            document.getElementById('detail-reason').textContent = document.getElementById('edit-reason').value;
+            document.getElementById('applicant-name').textContent = document.getElementById('edit-applicant').value;
+            document.getElementById('advisor-name').textContent = document.getElementById('edit-advisor').value;
+
+            // 同步更新列表页
+            document.getElementById('list-start').textContent = document.getElementById('edit-start').value;
+            document.getElementById('list-end').textContent = document.getElementById('edit-end').value;
+            document.getElementById('list-reason').textContent = document.getElementById('edit-reason').value;
+
+            closeModal();
+        }
+    </script>
+</body>
+</html>
